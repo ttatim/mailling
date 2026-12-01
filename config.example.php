@@ -17,13 +17,15 @@ return [
     'security' => ['session_name' => 'mailling_session'],
     'telegram' => ['bot_token' => '', 'chat_id' => ''],
     'billing' => ['gateway' => 'pagseguro', 'environment' => 'sandbox', 'token' => 'CHANGE-ME', 'webhook_secret' => 'CHANGE-ME'],
-    // SMTP da plataforma: usado por todos os envios. O usuário define apenas o From.
-    // Se deixar host vazio, usa PHP mail().
+    // SMTP da plataforma (Gmail). O usuário define apenas o From.
+    // Use uma App Password do Gmail (não a senha da conta).
+    // https://myaccount.google.com/apppasswords
     'platform_smtp' => [
-        'host' => '',
+        'host' => 'smtp.gmail.com',
         'port' => 587,
-        'username' => '',
-        'password' => '',
-        'security' => 'tls', // tls | ssl | none
+        'username' => 'seu-email@gmail.com',
+        'password' => 'sua-app-password',
+        'security' => 'tls',
+        'from_email' => 'seu-email@gmail.com',
     ],
 ];
