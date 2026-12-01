@@ -17,4 +17,13 @@ return [
     'security' => ['session_name' => 'mailling_session'],
     'telegram' => ['bot_token' => '', 'chat_id' => ''],
     'billing' => ['gateway' => 'pagseguro', 'environment' => 'sandbox', 'token' => 'CHANGE-ME', 'webhook_secret' => 'CHANGE-ME'],
+    // SMTP da plataforma: usado por todos os envios. O usuário define apenas o From.
+    // Se deixar host vazio, usa PHP mail().
+    'platform_smtp' => [
+        'host' => '',
+        'port' => 587,
+        'username' => '',
+        'password' => '',
+        'security' => 'tls', // tls | ssl | none
+    ],
 ];

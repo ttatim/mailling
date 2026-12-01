@@ -1,35 +1,38 @@
 # Mail360
 
-Micro SaaS de e-mail marketing em PHP 8.3 puro, sem framework, Composer ou dependências externas.
+Micro SaaS de e-mail marketing em PHP 8.3 puro, sem framework e sem Composer.
 
-## Implementação
+## Principais características
 
-- Estrutura PSR-4 simplificada e autoloader próprio.
-- Front controller e regras Apache para rotas amigáveis.
-- Schema MySQL 8 completo em `migrations/001_initial_schema.sql`.
-- Base segura para credenciais, filas, opt-out global, auditoria, billing e rate limiting, com landing, cadastro/login, contatos e campanhas.
+- Envio via **PHPMailer** usando o SMTP da plataforma (ou `mail()` como fallback).
+- O usuário configura apenas o **e-mail remetente**, nome de exibição e limites — sem precisar informar host, porta, usuário ou senha SMTP.
+- Limites configuráveis por hora e por minuto.
+- Importação de listas via TXT, CSV, XLSX, DOCX, PDF etc. As listas ficam no banco e são **privadas por usuário**.
+- Interface modernizada.
+- Fila de envio com rate limiting, opt-out, billing e administração.
 
-## Decisões de schema para validação
+## Instalação
 
-- Opt-out usa **supressão global**: preserva hash do e-mail e motivo, impedindo reimportação/envio para o endereço, mesmo entre contas; o contato é marcado como `unsubscribed` para manter integridade histórica de campanhas.
-- Documento é mantido cifrado e também com SHA-256 para unicidade sem expor o valor nas consultas.
-- Lotes e destinatários são tabelas separadas para o worker usar transações e `SELECT ... FOR UPDATE`, garantindo idempotência.
-- O limite rígido de 5 e-mails a cada 10 minutos será aplicado pelo serviço de fila, além do limite horário configurado (1–200).
+1. Copie `config.example.php` para `config.php` e preencha:
+   - Credenciais do banco.
+   - `platform_smtp` (host, porta, usuário e senha do SMTP da plataforma). Se deixar `host` vazio, usa `mail()`.
+   - `encryption_key`.
+2. Crie o banco MySQL 8 com charset `utf8mb4`.
+3. Execute as migrations em ordem:
+   ```bash
+   mysql -u USUARIO -p BANCO < migrations/001_initial_schema.sql
+   mysql -u USUARIO -p BANCO < migrations/002_admin_billing.sql
+   # ... demais
+   mysql -u USUARIO -p BANCO < migrations/006_remove_user_smtp.sql
+   ```
+4. Crie o super-admin: `ADMIN_PASSWORD='sua-senha' php scripts/create-super-admin.php`
+5. Configure o cron: `* * * * * php /caminho/cron/worker.php`
 
-## Instalação inicial
+## Estrutura
 
-1. Copie `config.example.php` para `config.php` e preencha credenciais.
-2. Crie o banco com charset `utf8mb4`.
-3. Execute `mysql -u USUARIO -p BANCO < migrations/001_initial_schema.sql`.
-4. Execute `mysql -u USUARIO -p BANCO < migrations/002_admin_billing.sql` e crie o super-admin localmente: `ADMIN_PASSWORD='sua-senha' php scripts/create-super-admin.php`.
-5. Para desenvolvimento: `php -S localhost:8000` na raiz.
+- `app/` — Controllers, Services, Models, Views
+- `lib/PHPMailer/` — Biblioteca PHPMailer (incluída)
+- `migrations/` — Schema
+- `cron/worker.php` — Processador de filas
 
-Requisitos: PHP 8.3, MySQL 8.0+, extensões `pdo_mysql`, `openssl`, `zip` e `curl`.
-
-Consulte [DEPLOYMENT.md](DEPLOYMENT.md) para homologação, callback do PagSeguro, cron e checagem de saúde.
-
-Execute `php tests/run.php` para os testes sem PHPUnit. Para o worker: `* * * * * php /caminho/cron/worker.php`.
-
-O super-admin inicial é criado pelo seed e acessa `/admin`. A URL de callback é `POST /webhooks/pagamentos`; ela requer o cabeçalho `X-Webhook-Signature` com HMAC-SHA256 do corpo usando `billing.webhook_secret`. Eventos aprovados desbloqueiam automaticamente o usuário relacionado à referência de pagamento.
-
-O visual é inspirado na organização de painel do Sufee, porém foi implementado com HTML/CSS próprios, evitando dependências externas. Importadores binários DOC/XLS e PDFs complexos têm limitação deliberada: extraem texto bruto/fluxos simples; DOCX/XLSX usam XML do ZIP.
+Os contatos são sempre filtrados por `user_id`. Outros usuários não têm acesso às listas importadas.
