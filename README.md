@@ -4,35 +4,55 @@ Micro SaaS de e-mail marketing em PHP 8.3 puro, sem framework e sem Composer.
 
 ## Principais características
 
-- Envio via **PHPMailer** usando o SMTP da plataforma (ou `mail()` como fallback).
+- Envio via **PHPMailer** usando o SMTP da plataforma (Gmail por padrão).
 - O usuário configura apenas o **e-mail remetente**, nome de exibição e limites — sem precisar informar host, porta, usuário ou senha SMTP.
 - Limites configuráveis por hora e por minuto.
 - Importação de listas via TXT, CSV, XLSX, DOCX, PDF etc. As listas ficam no banco e são **privadas por usuário**.
 - Interface modernizada.
 - Fila de envio com rate limiting, opt-out, billing e administração.
 
-## Instalação
+## Instalação rápida
 
-1. Copie `config.example.php` para `config.php` e preencha:
-   - Credenciais do banco.
-   - `platform_smtp` (host, porta, usuário e senha do SMTP da plataforma). Se deixar `host` vazio, usa `mail()`.
-   - `encryption_key`.
-2. Crie o banco MySQL 8 com charset `utf8mb4`.
-3. Execute as migrations em ordem:
+```bash
+bash scripts/install.sh
+```
+
+O script:
+- Verifica o PHP
+- Baixa automaticamente o PHPMailer completo se necessário
+- Cria o `config.php` a partir do example (já pré-configurado para Gmail)
+
+Depois:
+
+1. Edite `config.php`:
+   - Credenciais do banco
+   - `encryption_key` (gere com `openssl rand -base64 32`)
+   - `platform_smtp.username` e `platform_smtp.password` com seu Gmail e **App Password**
+     (https://myaccount.google.com/apppasswords)
+2. Crie o banco e rode as migrations:
    ```bash
-   mysql -u USUARIO -p BANCO < migrations/001_initial_schema.sql
-   mysql -u USUARIO -p BANCO < migrations/002_admin_billing.sql
-   # ... demais
-   mysql -u USUARIO -p BANCO < migrations/006_remove_user_smtp.sql
+   mysql -u root -p -e "CREATE DATABASE mailling CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+   for f in migrations/*.sql; do mysql -u root -p mailling < "$f"; done
    ```
-4. Crie o super-admin: `ADMIN_PASSWORD='sua-senha' php scripts/create-super-admin.php`
-5. Configure o cron: `* * * * * php /caminho/cron/worker.php`
+3. Crie o super-admin:
+   ```bash
+   ADMIN_PASSWORD='sua-senha' php scripts/create-super-admin.php
+   ```
+4. Inicie:
+   ```bash
+   php -S localhost:8000
+   ```
+5. Cron do worker:
+   ```bash
+   * * * * * php /caminho/cron/worker.php
+   ```
 
 ## Estrutura
 
 - `app/` — Controllers, Services, Models, Views
-- `lib/PHPMailer/` — Biblioteca PHPMailer (incluída)
+- `lib/PHPMailer/` — Biblioteca PHPMailer (baixada pelo install.sh)
 - `migrations/` — Schema
 - `cron/worker.php` — Processador de filas
+- `scripts/install.sh` — Instalação automatizada
 
 Os contatos são sempre filtrados por `user_id`. Outros usuários não têm acesso às listas importadas.
